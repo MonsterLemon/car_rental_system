@@ -66,6 +66,7 @@ def create_tables():
             Rental_ID INTEGER PRIMARY KEY AUTOINCREMENT,
             Car_ID INTEGER,
             Customer_ID INTEGER,
+            Pickup_Stoppage TEXT NOT NULL DEFAULT 'Gulshan-2',
             Rental_Date TEXT NOT NULL,
             Return_Date TEXT NOT NULL,
             Total_Cost REAL,
@@ -74,6 +75,12 @@ def create_tables():
             FOREIGN KEY (Customer_ID) REFERENCES Customer(Customer_ID)
         )
     ''')
+
+    try:
+        cursor.execute("ALTER TABLE Rental_Transaction ADD COLUMN Pickup_Stoppage TEXT NOT NULL DEFAULT 'Gulshan-2'")
+        conn.commit()
+    except sqlite3.OperationalError:
+        pass
 
     conn.commit()
 
@@ -103,4 +110,4 @@ def create_tables():
 
 if __name__ == "__main__":
     create_tables()
-    print("Database updated with Super Admin and Employee roles!")
+    print("Database updated with Dhaka stoppages and analytics support!")

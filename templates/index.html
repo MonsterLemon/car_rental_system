@@ -4,10 +4,11 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Car Rental Management System</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <style>
         body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f4f7f6; margin: 0; padding: 20px; }
-        .container { max-width: 850px; margin: auto; background: white; padding: 30px; border-radius: 10px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
-        h1, h2, h3 { color: #333; text-align: center; }
+        .container { max-width: 900px; margin: auto; background: white; padding: 30px; border-radius: 10px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        h1, h2, h3, h4 { color: #333; text-align: center; }
         .tab-buttons { display: flex; justify-content: center; margin-bottom: 25px; border-bottom: 2px solid #ddd; padding-bottom: 10px; }
         .tab-buttons button { background: #e0e0e0; border: none; padding: 10px 20px; margin: 0 5px; cursor: pointer; font-weight: bold; border-radius: 5px; }
         .tab-buttons button.active { background: #007BFF; color: white; }
@@ -21,6 +22,7 @@
         .badge-available { background: #28a745; color: white; padding: 4px 8px; border-radius: 4px; font-size: 12px; }
         .badge-rented { background: #dc3545; color: white; padding: 4px 8px; border-radius: 4px; font-size: 12px; }
         .role-badge { display: inline-block; background: #343a40; color: #fff; padding: 4px 10px; border-radius: 12px; font-size: 12px; margin-bottom: 10px; }
+        .chart-box { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 15px; margin-top: 15px; }
         .success { color: green; font-weight: bold; text-align: center; }
         .error { color: red; font-weight: bold; text-align: center; }
         .logout-btn { background-color: #dc3545; color: white; width: auto; padding: 5px 15px; float: right; cursor: pointer; border: none; border-radius: 4px; }
@@ -75,8 +77,25 @@
         <div id="car-list" style="margin-top: 15px;">Loading cars...</div>
 
         <hr style="margin: 25px 0;">
-        <h3>Rent a Car</h3>
+        <h3>Rent a Car (Dhaka Pickup Stoppages Only)</h3>
         <input type="number" id="rent-car-id" placeholder="Enter Car ID">
+
+        <label style="font-size: 14px; font-weight: bold; color: #555;">Dhaka Pickup Stoppage (Required):</label>
+        <select id="rent-stoppage">
+            <option value="Gulshan-2">Gulshan-2 (Dhaka)</option>
+            <option value="Banani">Banani (Dhaka)</option>
+            <option value="Dhanmondi">Dhanmondi (Dhaka)</option>
+            <option value="Uttara Sector 7">Uttara Sector 7 (Dhaka)</option>
+            <option value="Mirpur 10">Mirpur 10 (Dhaka)</option>
+            <option value="Motijheel">Motijheel (Dhaka)</option>
+            <option value="Badda">Badda (Dhaka)</option>
+            <option value="Mohammadpur">Mohammadpur (Dhaka)</option>
+            <option value="Farmgate">Farmgate (Dhaka)</option>
+            <option value="Bashundhara R/A">Bashundhara R/A (Dhaka)</option>
+            <option value="Rampura">Rampura (Dhaka)</option>
+            <option value="Shahbagh">Shahbagh (Dhaka)</option>
+        </select>
+
         <label style="font-size: 14px; font-weight: bold; color: #555;">Rental Date:</label>
         <input type="date" id="rent-date" onchange="calculateDays()">
         <label style="font-size: 14px; font-weight: bold; color: #555;">Return Date:</label>
@@ -152,9 +171,26 @@
         </div>
 
         <div class="super-only" style="background: #f9f9f9; padding: 15px; border-radius: 5px;">
-            <h3>Monthly Revenue Report (Super Admin Only)</h3>
-            <button class="btn-info" onclick="loadRevenueReport()">Load Report</button>
-            <div id="report-list" style="margin-top: 10px;">Click load report...</div>
+            <h3>Profit & Sales Analytics (Super Admin Only)</h3>
+            <button class="btn-info" onclick="loadRevenueReport()">Load Daily, Weekly & Monthly Charts</button>
+
+            <div class="chart-box">
+                <h4>Daily Profit / Sales Chart</h4>
+                <canvas id="dailyChart" height="110"></canvas>
+                <div id="daily-summary" style="margin-top: 10px;"></div>
+            </div>
+
+            <div class="chart-box">
+                <h4>Weekly Profit / Sales Chart</h4>
+                <canvas id="weeklyChart" height="110"></canvas>
+                <div id="weekly-summary" style="margin-top: 10px;"></div>
+            </div>
+
+            <div class="chart-box">
+                <h4>Monthly Profit / Sales Chart</h4>
+                <canvas id="monthlyChart" height="110"></canvas>
+                <div id="report-list" style="margin-top: 10px;">Click load to view analytics...</div>
+            </div>
         </div>
     </div>
 </div>
@@ -163,6 +199,9 @@
     let loggedInCustomerID = null;
     let currentStaffRole = null;
     let currentStaffUsername = null;
+    let dailyChartInstance = null;
+    let weeklyChartInstance = null;
+    let monthlyChartInstance = null;
 
     function authHeaders() {
         return {
@@ -256,7 +295,10 @@
                 document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
                 document.getElementById('admin-dashboard').classList.add('active');
                 loadAdminCarList();
-                if (res.role === 'super_admin') loadStaffList();
+                if (res.role === 'super_admin') {
+                    loadStaffList();
+                    loadRevenueReport();
+                }
             } else {
                 document.getElementById('a-login-msg').className = 'error';
                 document.getElementById('a-login-msg').innerText = res.message;
@@ -318,6 +360,7 @@
         const data = {
             car_id: document.getElementById('rent-car-id').value,
             customer_id: loggedInCustomerID,
+            pickup_stoppage: document.getElementById('rent-stoppage').value,
             rental_date: document.getElementById('rent-date').value,
             return_date: document.getElementById('return-date').value,
             days: document.getElementById('rent-days').value
@@ -330,7 +373,9 @@
         .then(res => res.json()).then(res => {
             const msg = document.getElementById('rent-msg');
             msg.className = res.status === 'success' ? 'success' : 'error';
-            msg.innerText = res.status === 'success' ? `Car booked successfully! Total Cost: $${res.total_cost}` : res.message;
+            msg.innerText = res.status === 'success'
+                ? `Car booked for pickup at ${res.pickup_stoppage}, Dhaka! Total Cost: $${res.total_cost}`
+                : res.message;
             if (res.status === 'success') loadAvailableCars();
         });
     }
@@ -425,18 +470,72 @@
         });
     }
 
+    function renderBarChart(canvasId, existingChart, labels, values, labelText, barColor) {
+        if (existingChart) existingChart.destroy();
+        const ctx = document.getElementById(canvasId).getContext('2d');
+        return new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: labelText,
+                    data: values,
+                    backgroundColor: barColor
+                }]
+            },
+            options: {
+                responsive: true,
+                scales: {
+                    y: { beginAtZero: true }
+                }
+            }
+        });
+    }
+
     function loadRevenueReport() {
         fetch('/api/reports/revenue', { headers: authHeaders() })
         .then(res => res.json()).then(data => {
-            const list = document.getElementById('report-list');
-            if (!Array.isArray(data)) {
-                list.innerHTML = `<p class="error">${data.message || 'Access denied'}</p>`;
+            if (!data || !data.daily) {
+                document.getElementById('report-list').innerHTML = `<p class="error">${data.message || 'Access denied'}</p>`;
                 return;
             }
-            list.innerHTML = data.length === 0 ? '<p>No revenue data.</p>' : '';
-            data.forEach(rep => {
-                list.innerHTML += `<div class="card"><span><b>Month:</b> ${rep.Rental_Month} | <b>Rentals:</b> ${rep.Total_Rentals}</span><span><b>Revenue:</b> $${rep.Gross_Revenue}</span></div>`;
-            });
+
+            const daily = data.daily || [];
+            const weekly = data.weekly || [];
+            const monthly = data.monthly || [];
+
+            dailyChartInstance = renderBarChart(
+                'dailyChart', dailyChartInstance,
+                daily.map(r => r.Period),
+                daily.map(r => r.Gross_Revenue),
+                'Daily Profit / Sales ($)',
+                'rgba(40, 167, 69, 0.7)'
+            );
+            document.getElementById('daily-summary').innerHTML = daily.length === 0
+                ? '<p>No daily sales data yet.</p>'
+                : daily.map(r => `<div class="card"><span><b>Date:</b> ${r.Period} | <b>Rentals:</b> ${r.Total_Rentals}</span><span><b>Sales:</b> $${r.Gross_Revenue}</span></div>`).join('');
+
+            weeklyChartInstance = renderBarChart(
+                'weeklyChart', weeklyChartInstance,
+                weekly.map(r => r.Period),
+                weekly.map(r => r.Gross_Revenue),
+                'Weekly Profit / Sales ($)',
+                'rgba(0, 123, 255, 0.7)'
+            );
+            document.getElementById('weekly-summary').innerHTML = weekly.length === 0
+                ? '<p>No weekly sales data yet.</p>'
+                : weekly.map(r => `<div class="card"><span><b>Week:</b> ${r.Period} | <b>Rentals:</b> ${r.Total_Rentals}</span><span><b>Sales:</b> $${r.Gross_Revenue}</span></div>`).join('');
+
+            monthlyChartInstance = renderBarChart(
+                'monthlyChart', monthlyChartInstance,
+                monthly.map(r => r.Rental_Month),
+                monthly.map(r => r.Gross_Revenue),
+                'Monthly Profit / Sales ($)',
+                'rgba(108, 117, 125, 0.75)'
+            );
+            document.getElementById('report-list').innerHTML = monthly.length === 0
+                ? '<p>No monthly sales data yet.</p>'
+                : monthly.map(r => `<div class="card"><span><b>Month:</b> ${r.Rental_Month} | <b>Rentals:</b> ${r.Total_Rentals}</span><span><b>Revenue:</b> $${r.Gross_Revenue}</span></div>`).join('');
         });
     }
 </script>
