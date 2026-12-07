@@ -20,9 +20,11 @@
         .card { background: #fafafa; padding: 12px 15px; margin-bottom: 10px; border-left: 5px solid #007BFF; border-radius: 4px; display: flex; justify-content: space-between; align-items: center; }
         .badge-available { background: #28a745; color: white; padding: 4px 8px; border-radius: 4px; font-size: 12px; }
         .badge-rented { background: #dc3545; color: white; padding: 4px 8px; border-radius: 4px; font-size: 12px; }
+        .role-badge { display: inline-block; background: #343a40; color: #fff; padding: 4px 10px; border-radius: 12px; font-size: 12px; margin-bottom: 10px; }
         .success { color: green; font-weight: bold; text-align: center; }
         .error { color: red; font-weight: bold; text-align: center; }
         .logout-btn { background-color: #dc3545; color: white; width: auto; padding: 5px 15px; float: right; cursor: pointer; border: none; border-radius: 4px; }
+        .super-only { display: none; }
     </style>
 </head>
 <body>
@@ -30,14 +32,12 @@
 <div class="container">
     <h1>Car Rental Management System</h1>
 
-    <!-- Role Selection Tabs -->
     <div id="auth-tabs" class="tab-buttons">
-        <button class="active" onclick="switchTab('customer-login')">Customer Login</button>
-        <button onclick="switchTab('customer-signup')">Customer Sign Up</button>
-        <button onclick="switchTab('admin-login')">Admin Login</button>
+        <button class="active" onclick="switchTab('customer-login', this)">Customer Login</button>
+        <button onclick="switchTab('customer-signup', this)">Customer Sign Up</button>
+        <button onclick="switchTab('admin-login', this)">Staff / Super Admin Login</button>
     </div>
 
-    <!-- 1. Customer Login Panel -->
     <div id="customer-login" class="panel active">
         <h2>Customer Login</h2>
         <input type="email" id="c-login-email" placeholder="Email">
@@ -46,7 +46,6 @@
         <p id="c-login-msg"></p>
     </div>
 
-    <!-- 2. Customer Sign Up Panel -->
     <div id="customer-signup" class="panel">
         <h2>Customer Sign Up</h2>
         <input type="text" id="s-fname" placeholder="First Name">
@@ -60,57 +59,49 @@
         <p id="s-msg"></p>
     </div>
 
-    <!-- 3. Admin Login Panel (Autocomplete disabled to prevent auto-show) -->
     <div id="admin-login" class="panel">
-        <h2>Admin Login</h2>
+        <h2>Staff & Super Admin Login</h2>
         <input type="text" id="a-user" placeholder="Username" autocomplete="off" readonly onfocus="this.removeAttribute('readonly');">
         <input type="password" id="a-pass" placeholder="Password" autocomplete="new-password">
-        <button class="btn-primary" onclick="adminLogin()">Admin Login</button>
+        <button class="btn-primary" onclick="adminLogin()">Login</button>
         <p id="a-login-msg"></p>
     </div>
 
-  <!-- 4. Customer Dashboard -->
-        <div id="customer-dashboard" class="panel">
-            <button class="logout-btn" onclick="logout()">Logout</button>
-            <h2>Customer Dashboard</h2>
-            <h3>Available Cars for Rent</h3>
-            <button class="btn-info" onclick="loadAvailableCars()">Refresh Available Cars</button>
-            <div id="car-list" style="margin-top: 15px;">Loading cars...</div>
-            
-            <hr style="margin: 25px 0;">
-            <h3>Rent a Car</h3>
-            <input type="number" id="rent-car-id" placeholder="Enter Car ID">
-            
-            <label style="font-size: 14px; font-weight: bold; color: #555;">Rental Date:</label>
-            <input type="date" id="rent-date" onchange="calculateDays()">
-            
-            <label style="font-size: 14px; font-weight: bold; color: #555;">Return Date:</label>
-            <input type="date" id="return-date" onchange="calculateDays()">
-            
-            <div style="background: #e9ecef; padding: 10px; border-radius: 5px; margin: 8px 0; font-weight: bold;">
-                Total Rental Days: <span id="display-days" style="color: #007BFF;">0</span>
-            </div>
-            
-            <!-- Hidden input to hold days value for backend -->
-            <input type="hidden" id="rent-days" value="0">
+    <div id="customer-dashboard" class="panel">
+        <button class="logout-btn" onclick="logout()">Logout</button>
+        <h2>Customer Dashboard</h2>
+        <h3>Available Cars for Rent</h3>
+        <button class="btn-info" onclick="loadAvailableCars()">Refresh Available Cars</button>
+        <div id="car-list" style="margin-top: 15px;">Loading cars...</div>
 
-            <button class="btn-primary" onclick="bookCar()">Confirm Booking</button>
-            <p id="rent-msg"></p>
+        <hr style="margin: 25px 0;">
+        <h3>Rent a Car</h3>
+        <input type="number" id="rent-car-id" placeholder="Enter Car ID">
+        <label style="font-size: 14px; font-weight: bold; color: #555;">Rental Date:</label>
+        <input type="date" id="rent-date" onchange="calculateDays()">
+        <label style="font-size: 14px; font-weight: bold; color: #555;">Return Date:</label>
+        <input type="date" id="return-date" onchange="calculateDays()">
+        <div style="background: #e9ecef; padding: 10px; border-radius: 5px; margin: 8px 0; font-weight: bold;">
+            Total Rental Days: <span id="display-days" style="color: #007BFF;">0</span>
         </div>
+        <input type="hidden" id="rent-days" value="0">
+        <button class="btn-primary" onclick="bookCar()">Confirm Booking</button>
+        <p id="rent-msg"></p>
+    </div>
 
-    <!-- 5. Admin Dashboard -->
     <div id="admin-dashboard" class="panel">
         <button class="logout-btn" onclick="logout()">Logout</button>
-        <h2>Admin Control Panel</h2>
-        
-        <!-- Car Inventory & Status List (NEW FEATURE) -->
+        <h2>Control Panel</h2>
+        <div style="text-align: center;">
+            <span id="role-indicator" class="role-badge">Role</span>
+        </div>
+
         <div style="background: #f9f9f9; padding: 15px; border-radius: 5px; margin-bottom: 20px;">
             <h3>Car Inventory & Status List</h3>
             <button class="btn-info" onclick="loadAdminCarList()">Load All Cars Status</button>
             <div id="admin-car-list" style="margin-top: 10px; max-height: 200px; overflow-y: auto;">Click load to view all cars...</div>
         </div>
 
-        <!-- Manual Car Status Update (NEW FEATURE) -->
         <div style="background: #f9f9f9; padding: 15px; border-radius: 5px; margin-bottom: 15px;">
             <h3>Update Car Status Manually</h3>
             <input type="number" id="status-car-id" placeholder="Car ID">
@@ -123,9 +114,22 @@
             <p id="admin-status-msg"></p>
         </div>
 
-        <!-- Add Car -->
-        <div style="background: #f9f9f9; padding: 15px; border-radius: 5px; margin-bottom: 15px;">
-            <h3>Add New Car</h3>
+        <div class="super-only" style="background: #eef6ff; padding: 15px; border-radius: 5px; margin-bottom: 15px; border: 1px solid #b8daff;">
+            <h3>Create Employee / Admin Account (Super Admin Only)</h3>
+            <input type="text" id="new-staff-user" placeholder="New Username">
+            <input type="password" id="new-staff-pass" placeholder="New Password">
+            <select id="new-staff-role">
+                <option value="employee">Employee (Limited Access)</option>
+                <option value="super_admin">Super Admin (Full Access)</option>
+            </select>
+            <button class="btn-primary" onclick="createStaffAccount()">Create Account</button>
+            <p id="staff-create-msg"></p>
+            <button class="btn-info" onclick="loadStaffList()">View Staff Accounts</button>
+            <div id="staff-list" style="margin-top: 10px;"></div>
+        </div>
+
+        <div class="super-only" style="background: #f9f9f9; padding: 15px; border-radius: 5px; margin-bottom: 15px;">
+            <h3>Add New Car (Super Admin Only)</h3>
             <select id="car-branch">
                 <option value="1">Branch 1: Central Hub (Dhaka)</option>
                 <option value="2">Branch 2: Airport Branch (Dhaka)</option>
@@ -139,46 +143,57 @@
             <p id="admin-car-msg"></p>
         </div>
 
-        <!-- Update Price -->
-        <div style="background: #f9f9f9; padding: 15px; border-radius: 5px; margin-bottom: 15px;">
-            <h3>Update Car Daily Rate</h3>
+        <div class="super-only" style="background: #f9f9f9; padding: 15px; border-radius: 5px; margin-bottom: 15px;">
+            <h3>Update Car Daily Rate (Super Admin Only)</h3>
             <input type="number" id="update-car-id" placeholder="Car ID">
             <input type="number" id="update-car-rate" placeholder="New Daily Rate ($)">
             <button class="btn-info" onclick="updatePrice()">Update Price</button>
             <p id="admin-price-msg"></p>
         </div>
 
-        <!-- Revenue Report -->
-        <div style="background: #f9f9f9; padding: 15px; border-radius: 5px;">
-            <h3>Monthly Revenue Report</h3>
+        <div class="super-only" style="background: #f9f9f9; padding: 15px; border-radius: 5px;">
+            <h3>Monthly Revenue Report (Super Admin Only)</h3>
             <button class="btn-info" onclick="loadRevenueReport()">Load Report</button>
             <div id="report-list" style="margin-top: 10px;">Click load report...</div>
         </div>
     </div>
-
 </div>
 
 <script>
     let loggedInCustomerID = null;
+    let currentStaffRole = null;
+    let currentStaffUsername = null;
 
-    function switchTab(tabId) {
+    function authHeaders() {
+        return {
+            'Content-Type': 'application/json',
+            'X-User-Role': currentStaffRole || ''
+        };
+    }
+
+    function switchTab(tabId, btnEl) {
         document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
         document.querySelectorAll('.tab-buttons button').forEach(b => b.classList.remove('active'));
         document.getElementById(tabId).classList.add('active');
-        event.target.classList.add('active');
-        
-        // Clear admin inputs when switching to admin tab to prevent autofill retention
-        if(tabId === 'admin-login') {
+        if (btnEl) btnEl.classList.add('active');
+        if (tabId === 'admin-login') {
             document.getElementById('a-user').value = '';
             document.getElementById('a-pass').value = '';
         }
     }
 
     function customerLogin() {
-        const data = { email: document.getElementById('c-login-email').value, password: document.getElementById('c-login-pass').value };
-        fetch('/api/login/customer', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) })
+        const data = {
+            email: document.getElementById('c-login-email').value,
+            password: document.getElementById('c-login-pass').value
+        };
+        fetch('/api/login/customer', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(data)
+        })
         .then(res => res.json()).then(res => {
-            if(res.status === 'success') {
+            if (res.status === 'success') {
                 loggedInCustomerID = res.customer_id;
                 document.getElementById('auth-tabs').style.display = 'none';
                 document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
@@ -201,7 +216,11 @@
             license: document.getElementById('s-license').value,
             address: document.getElementById('s-address').value
         };
-        fetch('/api/signup/customer', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) })
+        fetch('/api/signup/customer', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(data)
+        })
         .then(res => res.json()).then(res => {
             const msg = document.getElementById('s-msg');
             msg.className = res.status === 'success' ? 'success' : 'error';
@@ -209,33 +228,35 @@
         });
     }
 
-    // Admin: Update Car Status Manually
-    function updateCarStatus() {
+    function applyRolePermissions(role, username) {
+        currentStaffRole = role;
+        currentStaffUsername = username;
+        const isSuper = role === 'super_admin';
+        document.querySelectorAll('.super-only').forEach(el => {
+            el.style.display = isSuper ? 'block' : 'none';
+        });
+        document.getElementById('role-indicator').innerText =
+            isSuper ? `Super Admin (${username}) — Full Access` : `Employee (${username}) — Limited Access`;
+    }
+
+    function adminLogin() {
         const data = {
-            car_id: document.getElementById('status-car-id').value,
-            status: document.getElementById('status-new-value').value
+            username: document.getElementById('a-user').value,
+            password: document.getElementById('a-pass').value
         };
-        fetch('/api/admin/cars/status', { 
-            method: 'PUT', 
-            headers: { 'Content-Type': 'application/json' }, 
-            body: JSON.stringify(data) 
+        fetch('/api/login/admin', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(data)
         })
         .then(res => res.json()).then(res => {
-            const msg = document.getElementById('admin-status-msg');
-            msg.className = res.status === 'success' ? 'success' : 'error';
-            msg.innerText = res.message;
-            if(res.status === 'success') loadAdminCarList(); // Refresh the list
-        });
-    }
-    function adminLogin() {
-        const data = { username: document.getElementById('a-user').value, password: document.getElementById('a-pass').value };
-        fetch('/api/login/admin', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) })
-        .then(res => res.json()).then(res => {
-            if(res.status === 'success') {
+            if (res.status === 'success') {
+                applyRolePermissions(res.role, res.username);
                 document.getElementById('auth-tabs').style.display = 'none';
                 document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
                 document.getElementById('admin-dashboard').classList.add('active');
                 loadAdminCarList();
+                if (res.role === 'super_admin') loadStaffList();
             } else {
                 document.getElementById('a-login-msg').className = 'error';
                 document.getElementById('a-login-msg').innerText = res.message;
@@ -245,9 +266,26 @@
 
     function logout() {
         loggedInCustomerID = null;
+        currentStaffRole = null;
+        currentStaffUsername = null;
         document.getElementById('auth-tabs').style.display = 'flex';
         document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
         document.getElementById('customer-login').classList.add('active');
+    }
+
+    function calculateDays() {
+        const rentDateStr = document.getElementById('rent-date').value;
+        const returnDateStr = document.getElementById('return-date').value;
+        if (rentDateStr && returnDateStr) {
+            const diffDays = Math.ceil((new Date(returnDateStr) - new Date(rentDateStr)) / (1000 * 60 * 60 * 24));
+            if (diffDays > 0) {
+                document.getElementById('display-days').innerText = diffDays;
+                document.getElementById('rent-days').value = diffDays;
+            } else {
+                document.getElementById('display-days').innerText = "Invalid Dates";
+                document.getElementById('rent-days').value = 0;
+            }
+        }
     }
 
     function loadAvailableCars() {
@@ -260,13 +298,17 @@
         });
     }
 
-    // NEW: Load all cars status for Admin
     function loadAdminCarList() {
-        fetch('/api/admin/cars/all').then(res => res.json()).then(data => {
+        fetch('/api/admin/cars/all', { headers: authHeaders() })
+        .then(res => res.json()).then(data => {
             const list = document.getElementById('admin-car-list');
+            if (!Array.isArray(data)) {
+                list.innerHTML = `<p class="error">${data.message || 'Failed to load'}</p>`;
+                return;
+            }
             list.innerHTML = data.length === 0 ? '<p>No cars found.</p>' : '';
             data.forEach(car => {
-                let badgeClass = car.Status === 'Available' ? 'badge-available' : 'badge-rented';
+                const badgeClass = car.Status === 'Available' ? 'badge-available' : 'badge-rented';
                 list.innerHTML += `<div class="card"><div><b>ID: ${car.Car_ID}</b> | ${car.Make} ${car.Model} (${car.Year})<br>Plate: ${car.License_Plate} | Rate: <b>$${car.Daily_Rate}/day</b></div><span class="${badgeClass}">${car.Status}</span></div>`;
             });
         });
@@ -280,37 +322,49 @@
             return_date: document.getElementById('return-date').value,
             days: document.getElementById('rent-days').value
         };
-        fetch('/api/rentals', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) })
+        fetch('/api/rentals', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(data)
+        })
         .then(res => res.json()).then(res => {
             const msg = document.getElementById('rent-msg');
             msg.className = res.status === 'success' ? 'success' : 'error';
             msg.innerText = res.status === 'success' ? `Car booked successfully! Total Cost: $${res.total_cost}` : res.message;
-            if(res.status === 'success') loadAvailableCars();
+            if (res.status === 'success') loadAvailableCars();
         });
     }
 
-    // Auto calculate days between Rental Date and Return Date
-    function calculateDays() {
-        const rentDateStr = document.getElementById('rent-date').value;
-        const returnDateStr = document.getElementById('return-date').value;
-
-        if (rentDateStr && returnDateStr) {
-            const rentDate = new Date(rentDateStr);
-            const returnDate = new Date(returnDateStr);
-
-            // Calculate difference in milliseconds
-            const diffTime = returnDate - rentDate;
-            // Convert milliseconds to days
-            const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-
-            if (diffDays > 0) {
-                document.getElementById('display-days').innerText = diffDays;
-                document.getElementById('rent-days').value = diffDays;
-            } else {
-                document.getElementById('display-days').innerText = "Invalid Dates (Return date must be after rental date)";
-                document.getElementById('rent-days').value = 0;
+    function createStaffAccount() {
+        const data = {
+            username: document.getElementById('new-staff-user').value,
+            password: document.getElementById('new-staff-pass').value,
+            role: document.getElementById('new-staff-role').value
+        };
+        fetch('/api/super-admin/users', {
+            method: 'POST',
+            headers: authHeaders(),
+            body: JSON.stringify(data)
+        })
+        .then(res => res.json()).then(res => {
+            const msg = document.getElementById('staff-create-msg');
+            msg.className = res.status === 'success' ? 'success' : 'error';
+            msg.innerText = res.message;
+            if (res.status === 'success') {
+                document.getElementById('new-staff-user').value = '';
+                document.getElementById('new-staff-pass').value = '';
+                loadStaffList();
             }
-        }
+        });
+    }
+
+    function loadStaffList() {
+        fetch('/api/super-admin/users', { headers: authHeaders() })
+        .then(res => res.json()).then(data => {
+            const list = document.getElementById('staff-list');
+            if (!Array.isArray(data)) return;
+            list.innerHTML = data.map(u => `<div class="card"><span><b>${u.Username}</b></span><span class="role-badge">${u.Role}</span></div>`).join('');
+        });
     }
 
     function addCar() {
@@ -322,12 +376,16 @@
             license_plate: document.getElementById('car-plate').value,
             daily_rate: document.getElementById('car-rate').value
         };
-        fetch('/api/admin/cars', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) })
+        fetch('/api/admin/cars', {
+            method: 'POST',
+            headers: authHeaders(),
+            body: JSON.stringify(data)
+        })
         .then(res => res.json()).then(res => {
             const msg = document.getElementById('admin-car-msg');
             msg.className = res.status === 'success' ? 'success' : 'error';
             msg.innerText = res.message;
-            if(res.status === 'success') loadAdminCarList();
+            if (res.status === 'success') loadAdminCarList();
         });
     }
 
@@ -336,18 +394,45 @@
             car_id: document.getElementById('update-car-id').value,
             new_rate: document.getElementById('update-car-rate').value
         };
-        fetch('/api/admin/cars/price', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) })
+        fetch('/api/admin/cars/price', {
+            method: 'PUT',
+            headers: authHeaders(),
+            body: JSON.stringify(data)
+        })
         .then(res => res.json()).then(res => {
             const msg = document.getElementById('admin-price-msg');
             msg.className = res.status === 'success' ? 'success' : 'error';
             msg.innerText = res.message;
-            if(res.status === 'success') loadAdminCarList();
+            if (res.status === 'success') loadAdminCarList();
+        });
+    }
+
+    function updateCarStatus() {
+        const data = {
+            car_id: document.getElementById('status-car-id').value,
+            status: document.getElementById('status-new-value').value
+        };
+        fetch('/api/admin/cars/status', {
+            method: 'PUT',
+            headers: authHeaders(),
+            body: JSON.stringify(data)
+        })
+        .then(res => res.json()).then(res => {
+            const msg = document.getElementById('admin-status-msg');
+            msg.className = res.status === 'success' ? 'success' : 'error';
+            msg.innerText = res.message;
+            if (res.status === 'success') loadAdminCarList();
         });
     }
 
     function loadRevenueReport() {
-        fetch('/api/reports/revenue').then(res => res.json()).then(data => {
+        fetch('/api/reports/revenue', { headers: authHeaders() })
+        .then(res => res.json()).then(data => {
             const list = document.getElementById('report-list');
+            if (!Array.isArray(data)) {
+                list.innerHTML = `<p class="error">${data.message || 'Access denied'}</p>`;
+                return;
+            }
             list.innerHTML = data.length === 0 ? '<p>No revenue data.</p>' : '';
             data.forEach(rep => {
                 list.innerHTML += `<div class="card"><span><b>Month:</b> ${rep.Rental_Month} | <b>Rentals:</b> ${rep.Total_Rentals}</span><span><b>Revenue:</b> $${rep.Gross_Revenue}</span></div>`;
